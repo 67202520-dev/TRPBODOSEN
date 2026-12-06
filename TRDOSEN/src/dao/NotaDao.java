@@ -1,17 +1,26 @@
-
 package dao;
 
 import config.Koneksi;
-import model.*;
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.time.LocalDateTime;
+import model.Hewan;
+import model.LayananTambahan;
+import model.Medicated;
+import model.Nota;
+import model.Pemilik;
+import model.PenitipanException;
+import model.Whitening;
 
 public class NotaDao {
 
     public void tampilkanDataNota() {
-
         String sql = "SELECT n.*, h.nama AS nama_hewan, "
                 + "p.nama AS nama_pemilik "
                 + "FROM nota n "
@@ -24,7 +33,6 @@ public class NotaDao {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
                 System.out.println("ID Nota: " + rs.getInt("id"));
                 System.out.println("Nomor: " + rs.getString("nomor"));
                 System.out.println("Nama Hewan: " + rs.getString("nama_hewan"));
@@ -35,38 +43,35 @@ public class NotaDao {
                 System.out.println("Status: " + rs.getString("status"));
                 System.out.println("-----------------------------");
             }
-
         } catch (SQLException e) {
             System.out.println("Gagal menampilkan nota: " + e.getMessage());
         }
     }
 
- 
-    private void simpanLayanan(
-            Connection conn,
-            int idNota,
-            List<LayananTambahan> daftarLayanan)
+    private void simpanLayanan(Connection conn, int idNota, List<LayananTambahan> daftarLayanan)
             throws SQLException {
+        if (daftarLayanan == null || daftarLayanan.isEmpty()) {
+            return;
+        }
 
-        String sql = "INSERT INTO layanan_nota "
-                + "(id_nota, jenis, detail) VALUES (?, ?, ?)";
-
+        String sql = "INSERT INTO layanan_nota (id_nota, jenis, detail) VALUES (?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
             for (LayananTambahan layanan : daftarLayanan) {
-
                 ps.setInt(1, idNota);
                 ps.setString(2, layanan.getJenis());
                 ps.setString(3, layanan.getDetail());
-
                 ps.addBatch();
             }
-
             ps.executeBatch();
         }
     }
 
     public boolean simpan(Nota nota) {
+        if (nota == null || nota.getHewan() == null || nota.getPemilik() == null
+                || nota.getTanggalMasuk() == null) {
+            System.out.println("Gagal menyimpan nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            return false;
+        }
 
         String sql = "INSERT INTO nota "
                 + "(nomor, id_hewan, id_pemilik, tanggal_masuk, "
@@ -81,14 +86,11 @@ public class NotaDao {
             conn = Koneksi.getConnection();
             conn.setAutoCommit(false);
 
-            try (PreparedStatement ps = conn.prepareStatement(
-                    sql, Statement.RETURN_GENERATED_KEYS)) {
-
+            try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, nota.getNomor());
                 ps.setInt(2, nota.getHewan().getId());
                 ps.setInt(3, nota.getPemilik().getId());
-                ps.setTimestamp(4,
-                        Timestamp.valueOf(nota.getTanggalMasuk()));
+                ps.setTimestamp(4, Timestamp.valueOf(nota.getTanggalMasuk()));
                 ps.setInt(5, nota.getJumlahHari());
                 ps.setBoolean(6, nota.isGroomingStandar());
                 ps.setString(7, nota.getGunting());
@@ -105,31 +107,32 @@ public class NotaDao {
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (keys.next()) {
                         nota.setId(keys.getInt(1));
+                    } else {
+                        throw new SQLException("Gagal mendapatkan ID nota baru.");
                     }
                 }
             }
 
             simpanLayanan(conn, nota.getId(), nota.getLayanan());
-
             conn.commit();
-
             System.out.println("Nota berhasil disimpan.");
             return true;
 
         } catch (SQLException e) {
-
             rollback(conn);
-            System.out.println(
-                    "Gagal menyimpan nota: " + e.getMessage());
+            System.out.println("Gagal menyimpan nota: " + e.getMessage());
             return false;
-
         } finally {
             tutupKoneksi(conn);
         }
     }
 
-   
     public boolean perbarui(Nota nota) {
+        if (nota == null || nota.getHewan() == null || nota.getPemilik() == null
+                || nota.getTanggalMasuk() == null) {
+            System.out.println("Gagal memperbarui nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            return false;
+        }
 
         String sql = "UPDATE nota SET "
                 + "id_hewan=?, id_pemilik=?, tanggal_masuk=?, "
@@ -146,11 +149,9 @@ public class NotaDao {
             conn.setAutoCommit(false);
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
                 ps.setInt(1, nota.getHewan().getId());
                 ps.setInt(2, nota.getPemilik().getId());
-                ps.setTimestamp(3,
-                        Timestamp.valueOf(nota.getTanggalMasuk()));
+                ps.setTimestamp(3, Timestamp.valueOf(nota.getTanggalMasuk()));
                 ps.setInt(4, nota.getJumlahHari());
                 ps.setBoolean(5, nota.isGroomingStandar());
                 ps.setString(6, nota.getGunting());
@@ -164,7 +165,6 @@ public class NotaDao {
                 ps.setInt(14, nota.getId());
 
                 int hasil = ps.executeUpdate();
-
                 if (hasil == 0) {
                     conn.rollback();
                     System.out.println("Nota tidak ditemukan.");
@@ -172,40 +172,28 @@ public class NotaDao {
                 }
             }
 
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "DELETE FROM layanan_nota WHERE id_nota=?")) {
-
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM layanan_nota WHERE id_nota=?")) {
                 ps.setInt(1, nota.getId());
                 ps.executeUpdate();
             }
 
-           
             simpanLayanan(conn, nota.getId(), nota.getLayanan());
-
             conn.commit();
-
             System.out.println("Nota berhasil diperbarui.");
             return true;
 
         } catch (SQLException e) {
-
             rollback(conn);
-            System.out.println(
-                    "Gagal memperbarui nota: " + e.getMessage());
+            System.out.println("Gagal memperbarui nota: " + e.getMessage());
             return false;
-
         } finally {
             tutupKoneksi(conn);
         }
     }
 
     public boolean hapusById(int id) {
-
-        String sqlLayanan =
-                "DELETE FROM layanan_nota WHERE id_nota=?";
-
-        String sqlNota =
-                "DELETE FROM nota WHERE id=?";
+        String sqlLayanan = "DELETE FROM layanan_nota WHERE id_nota=?";
+        String sqlNota = "DELETE FROM nota WHERE id=?";
 
         Connection conn = null;
 
@@ -213,18 +201,13 @@ public class NotaDao {
             conn = Koneksi.getConnection();
             conn.setAutoCommit(false);
 
-            try (PreparedStatement ps =
-                    conn.prepareStatement(sqlLayanan)) {
-
+            try (PreparedStatement ps = conn.prepareStatement(sqlLayanan)) {
                 ps.setInt(1, id);
                 ps.executeUpdate();
             }
 
             int hasil;
-
-            try (PreparedStatement ps =
-                    conn.prepareStatement(sqlNota)) {
-
+            try (PreparedStatement ps = conn.prepareStatement(sqlNota)) {
                 ps.setInt(1, id);
                 hasil = ps.executeUpdate();
             }
@@ -236,53 +219,34 @@ public class NotaDao {
             }
 
             conn.commit();
-
             System.out.println("Nota berhasil dihapus.");
             return true;
 
         } catch (SQLException e) {
-
             rollback(conn);
-            System.out.println(
-                    "Gagal menghapus nota: " + e.getMessage());
+            System.out.println("Gagal menghapus nota: " + e.getMessage());
             return false;
-
         } finally {
             tutupKoneksi(conn);
         }
     }
 
-    private void ambilLayanan(Connection conn, Nota nota)
-            throws SQLException, PenitipanException {
-
-        String sql = "SELECT jenis, detail FROM layanan_nota "
-                + "WHERE id_nota = ?";
-
+    private void ambilLayanan(Connection conn, Nota nota) throws SQLException, PenitipanException {
+        String sql = "SELECT jenis, detail FROM layanan_nota WHERE id_nota = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setInt(1, nota.getId());
-
             try (ResultSet rs = ps.executeQuery()) {
-
                 while (rs.next()) {
-
                     String jenis = rs.getString("jenis");
                     String detail = rs.getString("detail");
 
                     LayananTambahan layanan;
-
                     if ("MEDICATED".equals(jenis)) {
-
-                        layanan = new Medicated(
-                                detail, nota.getHewan());
-
+                        layanan = new Medicated(detail, nota.getHewan());
                     } else if ("WHITENING".equals(jenis)) {
-
                         layanan = new Whitening(nota.getHewan());
-
                     } else {
-                        throw new PenitipanException(
-                                "Jenis layanan tidak dikenal: " + jenis);
+                        throw new PenitipanException("Jenis layanan tidak dikenal: " + jenis);
                     }
 
                     nota.tambahLayanan(layanan);
@@ -291,37 +255,24 @@ public class NotaDao {
         }
     }
 
- 
     public List<Nota> ambilSemua() {
-
         List<Nota> daftarNota = new ArrayList<>();
-
         String sql = "SELECT * FROM nota ORDER BY id";
-
-        HewanDao hewanDao = new HewanDao();
-        PemilikDao pemilikDao = new PemilikDao();
-
         int nomorTerbesar = 0;
 
         try (Connection conn = Koneksi.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
+            HewanDao hewanDao = new HewanDao(conn);
+            PemilikDao pemilikDao = new PemilikDao(conn);
+
             while (rs.next()) {
-
-                Hewan hewan =
-                        hewanDao.cariById(rs.getInt("id_hewan"));
-
-                Pemilik pemilik =
-                        pemilikDao.cariById(rs.getInt("id_pemilik"));
-
-                if (hewan == null || pemilik == null) {
-                    continue;
-                }
-
+                Hewan hewan = hewanDao.cariById(rs.getInt("id_hewan"));
+                Pemilik pemilik = pemilikDao.cariById(rs.getInt("id_pemilik"));
                 Timestamp waktu = rs.getTimestamp("tanggal_masuk");
 
-                if (waktu == null) {
+                if (hewan == null || pemilik == null || waktu == null) {
                     continue;
                 }
 
@@ -334,21 +285,17 @@ public class NotaDao {
                 );
 
                 nota.setId(rs.getInt("id"));
-                nota.setGroomingStandar(
-                        rs.getBoolean("grooming_standar"));
+                nota.setGroomingStandar(rs.getBoolean("grooming_standar"));
                 nota.setGunting(rs.getString("gunting"));
                 nota.setBiayaKusut(rs.getInt("biaya_kusut"));
                 nota.setBiayaDokter(rs.getInt("biaya_dokter"));
                 nota.setHariTambahan(rs.getInt("hari_tambahan"));
-                nota.setFormulirHilang(
-                        rs.getBoolean("formulir_hilang"));
-                nota.setSudahCekHewan(
-                        rs.getBoolean("sudah_cek_hewan"));
+                nota.setFormulirHilang(rs.getBoolean("formulir_hilang"));
+                nota.setSudahCekHewan(rs.getBoolean("sudah_cek_hewan"));
                 nota.setLunas(rs.getBoolean("lunas"));
                 nota.setStatus(rs.getString("status"));
 
                 ambilLayanan(conn, nota);
-
                 daftarNota.add(nota);
 
                 nomorTerbesar = Math.max(
@@ -360,90 +307,76 @@ public class NotaDao {
             Nota.setPenghitung(nomorTerbesar);
 
         } catch (SQLException | PenitipanException e) {
-
-            System.out.println(
-                    "Gagal mengambil daftar nota: " + e.getMessage());
+            System.out.println("Gagal mengambil daftar nota: " + e.getMessage());
         }
 
         return daftarNota;
     }
 
-   
     private void rollback(Connection conn) {
-
         if (conn != null) {
             try {
                 conn.rollback();
             } catch (SQLException e) {
-                System.out.println(
-                        "Gagal rollback: " + e.getMessage());
+                System.out.println("Gagal rollback: " + e.getMessage());
             }
         }
     }
-
 
     private void tutupKoneksi(Connection conn) {
-
         if (conn != null) {
             try {
+                conn.setAutoCommit(true);
                 conn.close();
             } catch (SQLException e) {
-                System.out.println(
-                        "Gagal menutup koneksi: " + e.getMessage());
+                System.out.println("Gagal menutup koneksi: " + e.getMessage());
             }
         }
     }
 
-   
-   
-public static void main(String[] args) {
+    public static void main(String[] args) {
+        NotaDao dao = new NotaDao();
 
-    NotaDao dao = new NotaDao();
-    HewanDao hewanDao = new HewanDao();
-    PemilikDao pemilikDao = new PemilikDao();
+        try (Connection conn = Koneksi.getConnection()) {
+            HewanDao hewanDao = new HewanDao(conn);
+            PemilikDao pemilikDao = new PemilikDao(conn);
 
-    try {
+            System.out.println("===== UJI SIMPAN NOTA =====");
+            dao.ambilSemua();
 
-        System.out.println("===== UJI SIMPAN NOTA =====");
+            Hewan hewan = hewanDao.cariById(1);
+            Pemilik pemilik = pemilikDao.cariById(1);
 
-        dao.ambilSemua();
+            if (hewan == null || pemilik == null) {
+                System.out.println("Data hewan atau pemilik tidak ditemukan.");
+                return;
+            }
 
-        Hewan hewan = hewanDao.cariById(1);
-        Pemilik pemilik = pemilikDao.cariById(1);
+            Nota notaBaru = new Nota(
+                    hewan,
+                    pemilik,
+                    LocalDateTime.of(2026, 12, 7, 10, 0),
+                    2
+            );
 
-        if (hewan == null || pemilik == null) {
-            System.out.println(
-                    "Data hewan atau pemilik tidak ditemukan.");
-            return;
+            notaBaru.setGroomingStandar(true);
+            notaBaru.setGunting("PENDEK");
+
+            boolean berhasil = dao.simpan(notaBaru);
+
+            if (berhasil) {
+                System.out.println("PENYIMPANAN BERHASIL!");
+                System.out.println("ID Nota: " + notaBaru.getId());
+                System.out.println("Nomor Nota: " + notaBaru.getNomor());
+                System.out.println("Nama Hewan: " + hewan.getNama());
+                System.out.println("Nama Pemilik: " + pemilik.getNama());
+                System.out.println("Total Biaya: " + notaBaru.hitungBiaya());
+            } else {
+                System.out.println("PENYIMPANAN GAGAL!");
+            }
+
+        } catch (SQLException | PenitipanException e) {
+            System.out.println("Kesalahan: " + e.getMessage());
         }
-
-        
-        Nota notaBaru = new Nota(
-                hewan,
-                pemilik,
-                LocalDateTime.of(2026, 12, 7, 10, 0),
-                2
-        );
-
-        notaBaru.setGroomingStandar(true);
-        notaBaru.setGunting("PENDEK");
-
-        boolean berhasil = dao.simpan(notaBaru);
-
-        if (berhasil) {
-            System.out.println("PENYIMPANAN BERHASIL!");
-            System.out.println("ID Nota: " + notaBaru.getId());
-            System.out.println("Nomor Nota: " + notaBaru.getNomor());
-            System.out.println("Nama Hewan: " + hewan.getNama());
-            System.out.println("Nama Pemilik: " + pemilik.getNama());
-            System.out.println("Total Biaya: " + notaBaru.hitungBiaya());
-        } else {
-            System.out.println("PENYIMPANAN GAGAL!");
-        }
-
-    } catch (PenitipanException e) {
-        System.out.println("Kesalahan: " + e.getMessage());
     }
 }
-}
-
