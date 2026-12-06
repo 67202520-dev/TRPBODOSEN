@@ -10,9 +10,6 @@ import java.time.LocalDateTime;
 
 public class NotaDao {
 
-    // =====================================================
-    // MENAMPILKAN DATA NOTA
-    // =====================================================
     public void tampilkanDataNota() {
 
         String sql = "SELECT n.*, h.nama AS nama_hewan, "
@@ -44,9 +41,7 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENYIMPAN LAYANAN TAMBAHAN
-    // =====================================================
+ 
     private void simpanLayanan(
             Connection conn,
             int idNota,
@@ -71,9 +66,6 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENYIMPAN NOTA BARU
-    // =====================================================
     public boolean simpan(Nota nota) {
 
         String sql = "INSERT INTO nota "
@@ -136,9 +128,7 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MEMPERBARUI NOTA
-    // =====================================================
+   
     public boolean perbarui(Nota nota) {
 
         String sql = "UPDATE nota SET "
@@ -182,7 +172,6 @@ public class NotaDao {
                 }
             }
 
-            // Hapus layanan lama
             try (PreparedStatement ps = conn.prepareStatement(
                     "DELETE FROM layanan_nota WHERE id_nota=?")) {
 
@@ -190,7 +179,7 @@ public class NotaDao {
                 ps.executeUpdate();
             }
 
-            // Simpan layanan terbaru
+           
             simpanLayanan(conn, nota.getId(), nota.getLayanan());
 
             conn.commit();
@@ -210,9 +199,6 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENGHAPUS NOTA BERDASARKAN ID
-    // =====================================================
     public boolean hapusById(int id) {
 
         String sqlLayanan =
@@ -266,9 +252,6 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENGAMBIL LAYANAN TAMBAHAN
-    // =====================================================
     private void ambilLayanan(Connection conn, Nota nota)
             throws SQLException, PenitipanException {
 
@@ -308,9 +291,7 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENGAMBIL SEMUA NOTA BESERTA DETAIL
-    // =====================================================
+ 
     public List<Nota> ambilSemua() {
 
         List<Nota> daftarNota = new ArrayList<>();
@@ -387,9 +368,7 @@ public class NotaDao {
         return daftarNota;
     }
 
-    // =====================================================
-    // ROLLBACK TRANSAKSI
-    // =====================================================
+   
     private void rollback(Connection conn) {
 
         if (conn != null) {
@@ -402,9 +381,7 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // MENUTUP KONEKSI
-    // =====================================================
+
     private void tutupKoneksi(Connection conn) {
 
         if (conn != null) {
@@ -417,9 +394,7 @@ public class NotaDao {
         }
     }
 
-    // =====================================================
-    // PENGUJIAN SIMPAN NOTA
-    // =====================================================
+   
    
 public static void main(String[] args) {
 
@@ -431,10 +406,8 @@ public static void main(String[] args) {
 
         System.out.println("===== UJI SIMPAN NOTA =====");
 
-        // Ambil semua nota untuk memperbarui penghitung nomor
         dao.ambilSemua();
 
-        // Ambil data hewan dan pemilik
         Hewan hewan = hewanDao.cariById(1);
         Pemilik pemilik = pemilikDao.cariById(1);
 
@@ -444,7 +417,7 @@ public static void main(String[] args) {
             return;
         }
 
-        // Buat nota baru dengan nomor berikutnya
+        
         Nota notaBaru = new Nota(
                 hewan,
                 pemilik,
