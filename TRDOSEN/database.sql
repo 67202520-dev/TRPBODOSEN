@@ -1,15 +1,7 @@
--- ============================================================
--- database.sql : Grazia Grooming & Pet Shop, Salatiga
--- Tugas Rancang PBO (TC613A), Kelompok 8
--- Dibuat oleh: Dianita Kurnia Esti (672025191)
--- Cara pakai : mysql -u root -p < database.sql
--- ============================================================
-
 DROP DATABASE IF EXISTS grazia_penitipan;
 CREATE DATABASE grazia_penitipan CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE grazia_penitipan;
 
--- ---------- pemilik (class Pemilik, F17) ----------
 CREATE TABLE pemilik (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     nama          VARCHAR(100) NOT NULL,
@@ -18,8 +10,6 @@ CREATE TABLE pemilik (
     alamat        VARCHAR(255) NOT NULL
 );
 
--- ---------- hewan (class Hewan dan 4 turunannya, F1) ----------
--- kolom tipe = Hewan.getTipe(), dipakai Hewan.buat() untuk membuat objek yang benar
 CREATE TABLE hewan (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     id_pemilik       INT NOT NULL,
@@ -40,7 +30,6 @@ CREATE TABLE hewan (
     CONSTRAINT ck_hewan_berat CHECK (berat_kg > 0)
 );
 
--- ---------- nota (class Nota, dipakai NotaDao) ----------
 CREATE TABLE nota (
     id                INT AUTO_INCREMENT PRIMARY KEY,
     nomor             VARCHAR(20) NOT NULL UNIQUE,          -- PNT-0001, dst
@@ -62,7 +51,6 @@ CREATE TABLE nota (
     CONSTRAINT ck_nota_hari CHECK (jumlah_hari >= 1)
 );
 
--- ---------- layanan_nota (class LayananTambahan: Medicated / Whitening) ----------
 CREATE TABLE layanan_nota (
     id       INT AUTO_INCREMENT PRIMARY KEY,
     id_nota  INT NOT NULL,
@@ -71,15 +59,12 @@ CREATE TABLE layanan_nota (
     CONSTRAINT fk_layanan_nota FOREIGN KEY (id_nota) REFERENCES nota(id) ON DELETE CASCADE
 );
 
--- ============================================================
--- DATA CONTOH
--- ============================================================
 INSERT INTO pemilik (nama, no_identitas, no_hp, alamat) VALUES
-('Budi Santoso',   '3373010101900001', '081234567890', 'Jl. Diponegoro 12, Salatiga'),
+('Hardo',   '3373010101900001', '081234567890', 'Jl. Diponegoro 12, Salatiga'),
 ('Siti Rahmawati', '3373015505920002', '085712345678', 'Jl. Osamaliki 5, Salatiga'),
-('Yohanes Putra',  '3373012002950003', '081398765432', 'Jl. Kartini 21, Salatiga'),
-('Maria Anggraeni','3373014403980004', '082111223344', 'Jl. Sukowati 8, Salatiga'),
-('Rudi Hartono',   '3373011207850005', '087755667788', 'Jl. Jenderal Sudirman 30, Salatiga');
+('Alvinnajib',  '3373012002950003', '081398765432', 'Jl. Kartini 21, Salatiga'),
+('Dianita','3373014403980004', '082111223344', 'Jl. Sukowati 8, Salatiga'),
+('Elizabeth',   '3373011207850005', '087755667788', 'Jl. Jenderal Sudirman 30, Salatiga');
 
 INSERT INTO hewan (id_pemilik, tipe, nama, ras, jenis_kelamin, usia_bulan, berat_kg, alergi, warna_bulu, sehat, bukti_vaksin, bukti_obat_cacing) VALUES
 (1, 'ANJING_KECIL',  'Momo',  'Pomeranian',       'JANTAN', 18, 3.20,  '-',         'Putih',  TRUE, TRUE, TRUE),
@@ -91,7 +76,6 @@ INSERT INTO hewan (id_pemilik, tipe, nama, ras, jenis_kelamin, usia_bulan, berat
 (4, 'KUCING',        'Tom',   'Kampung',          'JANTAN', 10, 3.80,  '-',         'Oranye', TRUE, TRUE, FALSE),
 (5, 'ANJING_SEDANG', 'Rocky', 'Corgi',            'JANTAN', 36, 12.00, 'Susu',      'Cokelat',TRUE, TRUE, TRUE);
 
--- Nota contoh (jam masuk 09:00 sampai 17:00). Nota 1 dan 2 masih AKTIF, nota 3 SELESAI.
 INSERT INTO nota (nomor, id_hewan, id_pemilik, tanggal_masuk, jumlah_hari, grooming_standar, gunting,
                   biaya_kusut, biaya_dokter, hari_tambahan, formulir_hilang, sudah_cek_hewan, lunas, status) VALUES
 ('PNT-0001', 1, 1, '2026-12-01 10:00:00', 3, TRUE,  'PENDEK', 0, 0, 0, FALSE, TRUE,  FALSE, 'AKTIF'),
