@@ -1,6 +1,6 @@
 package model;
 
-/** Data pemilik (F17). */
+
 public class Pemilik {
     private int id;
     private String nama;
