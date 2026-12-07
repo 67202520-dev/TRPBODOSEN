@@ -50,7 +50,7 @@ public class HewanDao {
         }
     }
  
-    /** Hapus hewan. Ditolak bila masih tercatat di nota. */
+  
     public void hapus(int id) throws SQLException, PenitipanException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM nota WHERE id_hewan = ?")) {
             ps.setInt(1, id);
