@@ -10,6 +10,7 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import model.Hewan;
 import model.LayananTambahan;
 import model.Medicated;
@@ -24,8 +25,8 @@ public class NotaDao {
         String sql = "SELECT n.*, h.nama AS nama_hewan, "
                 + "p.nama AS nama_pemilik "
                 + "FROM nota n "
-                + "JOIN hewan h ON n.id_hewan = h.id "
-                + "JOIN pemilik p ON n.id_pemilik = p.id "
+                + "LEFT JOIN hewan h ON n.id_hewan = h.id "
+                + "LEFT JOIN pemilik p ON n.id_pemilik = p.id "
                 + "ORDER BY n.id";
 
         try (Connection conn = Koneksi.getConnection();
@@ -44,7 +45,8 @@ public class NotaDao {
                 System.out.println("-----------------------------");
             }
         } catch (SQLException e) {
-            System.out.println("Gagal menampilkan nota: " + e.getMessage());
+            System.err.println("Gagal menampilkan nota: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -57,8 +59,15 @@ public class NotaDao {
         String sql = "INSERT INTO layanan_nota (id_nota, jenis, detail) VALUES (?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             for (LayananTambahan layanan : daftarLayanan) {
+                if (layanan == null) {
+                    continue;
+                }
+                String jenisNormal = layanan.getJenis() == null
+                        ? ""
+                        : layanan.getJenis().trim().toUpperCase(Locale.ROOT);
+
                 ps.setInt(1, idNota);
-                ps.setString(2, layanan.getJenis());
+                ps.setString(2, jenisNormal);
                 ps.setString(3, layanan.getDetail());
                 ps.addBatch();
             }
@@ -69,7 +78,12 @@ public class NotaDao {
     public boolean simpan(Nota nota) {
         if (nota == null || nota.getHewan() == null || nota.getPemilik() == null
                 || nota.getTanggalMasuk() == null) {
-            System.out.println("Gagal menyimpan nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            System.err.println("Gagal menyimpan nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            return false;
+        }
+
+        if (nota.getHewan().getId() <= 0 || nota.getPemilik().getId() <= 0) {
+            System.err.println("Gagal menyimpan nota: ID hewan atau ID pemilik tidak valid.");
             return false;
         }
 
@@ -100,7 +114,7 @@ public class NotaDao {
                 ps.setBoolean(11, nota.isFormulirHilang());
                 ps.setBoolean(12, nota.isSudahCekHewan());
                 ps.setBoolean(13, nota.isLunas());
-                ps.setString(14, nota.getStatus());
+                ps.setString(14, nota.getStatus() == null ? "AKTIF" : nota.getStatus());
 
                 ps.executeUpdate();
 
@@ -120,7 +134,8 @@ public class NotaDao {
 
         } catch (SQLException e) {
             rollback(conn);
-            System.out.println("Gagal menyimpan nota: " + e.getMessage());
+            System.err.println("Gagal menyimpan nota: " + e.getMessage());
+            e.printStackTrace();
             return false;
         } finally {
             tutupKoneksi(conn);
@@ -130,7 +145,12 @@ public class NotaDao {
     public boolean perbarui(Nota nota) {
         if (nota == null || nota.getHewan() == null || nota.getPemilik() == null
                 || nota.getTanggalMasuk() == null) {
-            System.out.println("Gagal memperbarui nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            System.err.println("Gagal memperbarui nota: data nota, hewan, pemilik, atau tanggal masuk belum lengkap.");
+            return false;
+        }
+
+        if (nota.getId() <= 0) {
+            System.err.println("Gagal memperbarui nota: ID nota belum valid.");
             return false;
         }
 
@@ -161,7 +181,7 @@ public class NotaDao {
                 ps.setBoolean(10, nota.isFormulirHilang());
                 ps.setBoolean(11, nota.isSudahCekHewan());
                 ps.setBoolean(12, nota.isLunas());
-                ps.setString(13, nota.getStatus());
+                ps.setString(13, nota.getStatus() == null ? "AKTIF" : nota.getStatus());
                 ps.setInt(14, nota.getId());
 
                 int hasil = ps.executeUpdate();
@@ -184,7 +204,8 @@ public class NotaDao {
 
         } catch (SQLException e) {
             rollback(conn);
-            System.out.println("Gagal memperbarui nota: " + e.getMessage());
+            System.err.println("Gagal memperbarui nota: " + e.getMessage());
+            e.printStackTrace();
             return false;
         } finally {
             tutupKoneksi(conn);
@@ -224,7 +245,8 @@ public class NotaDao {
 
         } catch (SQLException e) {
             rollback(conn);
-            System.out.println("Gagal menghapus nota: " + e.getMessage());
+            System.err.println("Gagal menghapus nota: " + e.getMessage());
+            e.printStackTrace();
             return false;
         } finally {
             tutupKoneksi(conn);
@@ -239,11 +261,12 @@ public class NotaDao {
                 while (rs.next()) {
                     String jenis = rs.getString("jenis");
                     String detail = rs.getString("detail");
+                    String jenisNormal = jenis == null ? "" : jenis.trim().toUpperCase(Locale.ROOT);
 
                     LayananTambahan layanan;
-                    if ("MEDICATED".equals(jenis)) {
+                    if ("MEDICATED".equals(jenisNormal)) {
                         layanan = new Medicated(detail, nota.getHewan());
-                    } else if ("WHITENING".equals(jenis)) {
+                    } else if ("WHITENING".equals(jenisNormal)) {
                         layanan = new Whitening(nota.getHewan());
                     } else {
                         throw new PenitipanException("Jenis layanan tidak dikenal: " + jenis);
@@ -307,7 +330,8 @@ public class NotaDao {
             Nota.setPenghitung(nomorTerbesar);
 
         } catch (SQLException | PenitipanException e) {
-            System.out.println("Gagal mengambil daftar nota: " + e.getMessage());
+            System.err.println("Gagal mengambil daftar nota: " + e.getMessage());
+            e.printStackTrace();
         }
 
         return daftarNota;
@@ -318,7 +342,7 @@ public class NotaDao {
             try {
                 conn.rollback();
             } catch (SQLException e) {
-                System.out.println("Gagal rollback: " + e.getMessage());
+                System.err.println("Gagal rollback: " + e.getMessage());
             }
         }
     }
@@ -329,7 +353,7 @@ public class NotaDao {
                 conn.setAutoCommit(true);
                 conn.close();
             } catch (SQLException e) {
-                System.out.println("Gagal menutup koneksi: " + e.getMessage());
+                System.err.println("Gagal menutup koneksi: " + e.getMessage());
             }
         }
     }
@@ -376,7 +400,8 @@ public class NotaDao {
             }
 
         } catch (SQLException | PenitipanException e) {
-            System.out.println("Kesalahan: " + e.getMessage());
+            System.err.println("Kesalahan: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }
