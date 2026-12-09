@@ -1,13 +1,12 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
+package ui;
+
 import dao.NotaDao;
-import model.Nota;
-import model.PenitipanException;
+import java.awt.print.PrinterException;
 import java.util.List;
 import javax.swing.JOptionPane;
-import java.awt.print.PrinterException;
+import model.Nota;
+import model.Penitipan;
+import model.PenitipanException;
 
 
 /**
@@ -19,11 +18,17 @@ public class HalamanNota extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(HalamanNota.class.getName());
 
+    private final NotaDao notaDao = new NotaDao();
+    private final Penitipan penitipan = new Penitipan();
+    private Nota notaAktif = null; // nota yang sedang ditampilkan
+
     /**
      * Creates new form HalamanNota
      */
     public HalamanNota() {
         initComponents();
+        setTitle("Nota Pembayaran - Grazia Grooming & Pet Shop");
+        txtIsiNota.setMargin(new java.awt.Insets(10, 10, 10, 10));
     }
 
     /**
@@ -42,15 +47,16 @@ public class HalamanNota extends javax.swing.JFrame {
         btnCariNota = new javax.swing.JButton();
         btnCetakNota = new javax.swing.JButton();
         btnReset = new javax.swing.JButton();
-        scrollPane1 = new java.awt.ScrollPane();
-        jPanel1 = new javax.swing.JPanel();
+        chkSudahCek = new javax.swing.JCheckBox();
+        scrollNota = new javax.swing.JScrollPane();
+        txtIsiNota = new javax.swing.JTextArea();
         panelFooter = new javax.swing.JPanel();
         lblFooter = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-        panelHeader.setBackground(new java.awt.Color(20, 64, 145));
-        panelHeader.setPreferredSize(new java.awt.Dimension(1280, 94));
+        panelHeader.setBackground(new java.awt.Color(14, 40, 91));
+        panelHeader.setPreferredSize(new java.awt.Dimension(760, 94));
 
         lblJudul.setFont(new java.awt.Font("Segoe UI", 1, 28)); // NOI18N
         lblJudul.setForeground(new java.awt.Color(255, 255, 255));
@@ -76,16 +82,26 @@ public class HalamanNota extends javax.swing.JFrame {
         lblNomorNota.setText("Nomor Nota:");
 
         txtNomorNota.setPreferredSize(new java.awt.Dimension(165, 28));
+        txtNomorNota.addActionListener(this::txtNomorNotaActionPerformed);
 
         btnCariNota.setText("Cari Nota");
+        btnCariNota.addActionListener(this::btnCariNotaActionPerformed);
 
         btnCetakNota.setText("Cetak Nota");
+        btnCetakNota.addActionListener(this::btnCetakNotaActionPerformed);
 
         btnReset.setText("Reset");
+        btnReset.addActionListener(this::btnResetActionPerformed);
 
-        scrollPane1.setPreferredSize(new java.awt.Dimension(1180, 400));
+        chkSudahCek.setText("Pemilik sudah cek hewan");
+        chkSudahCek.setEnabled(false);
+        chkSudahCek.addActionListener(this::chkSudahCekActionPerformed);
 
-        jPanel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        txtIsiNota.setEditable(false);
+        txtIsiNota.setColumns(20);
+        txtIsiNota.setFont(new java.awt.Font("Monospaced", 0, 14)); // NOI18N
+        txtIsiNota.setRows(5);
+        scrollNota.setViewportView(txtIsiNota);
 
         panelFooter.setBackground(new java.awt.Color(0, 105, 190));
 
@@ -100,50 +116,40 @@ public class HalamanNota extends javax.swing.JFrame {
             .addGroup(panelFooterLayout.createSequentialGroup()
                 .addGap(26, 26, 26)
                 .addComponent(lblFooter)
-                .addContainerGap(11975, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         panelFooterLayout.setVerticalGroup(
             panelFooterLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelFooterLayout.createSequentialGroup()
-                .addGap(34, 34, 34)
+                .addGap(12, 12, 12)
                 .addComponent(lblFooter)
-                .addContainerGap(50, Short.MAX_VALUE))
+                .addContainerGap(12, Short.MAX_VALUE))
         );
-
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(panelFooter, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                .addContainerGap(326, Short.MAX_VALUE)
-                .addComponent(panelFooter, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(38, 38, 38))
-        );
-
-        scrollPane1.add(jPanel1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(panelHeader, javax.swing.GroupLayout.DEFAULT_SIZE, 12054, Short.MAX_VALUE)
+            .addComponent(panelHeader, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(panelFooter, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(layout.createSequentialGroup()
                 .addGap(17, 17, 17)
                 .addComponent(lblNomorNota)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(txtNomorNota, javax.swing.GroupLayout.PREFERRED_SIZE, 108, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(txtNomorNota, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(btnCariNota)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnCetakNota)
                 .addGap(18, 18, 18)
                 .addComponent(btnReset)
-                .addContainerGap(11577, Short.MAX_VALUE))
-            .addComponent(scrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(18, 18, 18)
+                .addComponent(chkSudahCek)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addComponent(scrollNota, javax.swing.GroupLayout.DEFAULT_SIZE, 726, Short.MAX_VALUE)
+                .addGap(17, 17, 17))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -155,13 +161,145 @@ public class HalamanNota extends javax.swing.JFrame {
                     .addComponent(txtNomorNota, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnCariNota)
                     .addComponent(btnCetakNota)
-                    .addComponent(btnReset))
+                    .addComponent(btnReset)
+                    .addComponent(chkSudahCek))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(scrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(scrollNota, javax.swing.GroupLayout.DEFAULT_SIZE, 400, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(panelFooter, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
 
         pack();
+        setLocationRelativeTo(null);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void txtNomorNotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomorNotaActionPerformed
+        cariNota();
+    }//GEN-LAST:event_txtNomorNotaActionPerformed
+
+    private void btnCariNotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCariNotaActionPerformed
+        cariNota();
+    }//GEN-LAST:event_btnCariNotaActionPerformed
+
+    private void btnCetakNotaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCetakNotaActionPerformed
+        cetakNota();
+    }//GEN-LAST:event_btnCetakNotaActionPerformed
+
+    private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
+        resetForm();
+    }//GEN-LAST:event_btnResetActionPerformed
+
+    private void chkSudahCekActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkSudahCekActionPerformed
+        gantiCek();
+    }//GEN-LAST:event_chkSudahCekActionPerformed
+
+    private void cariNota() {
+        String nomor = txtNomorNota.getText().trim().toUpperCase();
+        if (nomor.isEmpty()) {
+            pesan("Nomor nota belum diisi.");
+            return;
+        }
+        // boleh ketik angkanya saja, misal 1 jadi PNT-0001
+        if (nomor.matches("\\d{1,4}")) {
+            nomor = String.format("PNT-%04d", Integer.parseInt(nomor));
+        }
+
+        List<Nota> hasil = notaDao.ambilSemua();
+        if (hasil.isEmpty()) {
+            pesan("Belum ada data nota, atau koneksi database gagal.\nPastikan MySQL sudah menyala.");
+            return;
+        }
+        penitipan.muat(hasil);
+
+        Nota nota = penitipan.cari(nomor);
+        if (nota == null) {
+            pesan("Nota " + nomor + " tidak ditemukan.");
+            return;
+        }
+
+        notaAktif = nota;
+        chkSudahCek.setEnabled(true);
+        chkSudahCek.setSelected(nota.isSudahCekHewan());
+        tampilkanNota();
+    }
+
+    private void tampilkanNota() {
+        if (notaAktif == null) {
+            txtIsiNota.setText("");
+            return;
+        }
+        if (notaAktif.isSudahCekHewan()) {
+            try {
+                txtIsiNota.setText(notaAktif.cetakNota());
+            } catch (PenitipanException e) {
+                pesan(e.getMessage());
+            }
+        } else {
+            // belum dicentang, tampilkan ringkasan saja
+            String status = notaAktif.isLunas() ? "LUNAS" : "BELUM LUNAS";
+            String teks = "Nota     : " + notaAktif.getNomor() + "\n"
+                    + "Pemilik  : " + notaAktif.getPemilik().getNama() + "\n"
+                    + "Hewan    : " + notaAktif.getHewan() + "\n"
+                    + "Total    : " + Nota.rupiah(notaAktif.hitungBiaya()) + "\n"
+                    + "Bayar    : " + status + "\n"
+                    + "Status   : " + notaAktif.getStatus() + "\n\n"
+                    + "Nota belum bisa dicetak.\n"
+                    + "Centang dulu pengecekan hewan di atas.";
+            txtIsiNota.setText(teks);
+        }
+        txtIsiNota.setCaretPosition(0);
+    }
+
+    private void gantiCek() {
+        if (notaAktif == null) {
+            chkSudahCek.setSelected(false);
+            return;
+        }
+        notaAktif.setSudahCekHewan(chkSudahCek.isSelected());
+        tampilkanNota();
+    }
+
+    private void cetakNota() {
+        if (notaAktif == null) {
+            pesan("Cari nota dulu sebelum mencetak.");
+            return;
+        }
+        try {
+            txtIsiNota.setText(notaAktif.cetakNota()); // aturan 14 dicek di sini
+        } catch (PenitipanException e) {
+            pesan(e.getMessage());
+            return;
+        }
+
+        // simpan status pengecekan ke database
+        if (!notaDao.perbarui(notaAktif)) {
+            pesan("Gagal menyimpan status pengecekan ke database.");
+            return;
+        }
+
+        try {
+            boolean jadi = txtIsiNota.print();
+            if (jadi) {
+                JOptionPane.showMessageDialog(this, "Nota dikirim ke printer.", "Info",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (PrinterException e) {
+            pesan("Gagal mencetak: " + e.getMessage());
+        }
+    }
+
+    private void resetForm() {
+        txtNomorNota.setText("");
+        txtIsiNota.setText("");
+        chkSudahCek.setSelected(false);
+        chkSudahCek.setEnabled(false);
+        notaAktif = null;
+        txtNomorNota.requestFocus();
+    }
+
+    private void pesan(String isi) {
+        JOptionPane.showMessageDialog(this, isi, "Peringatan", JOptionPane.WARNING_MESSAGE);
+    }
 
     /**
      * @param args the command line arguments
@@ -192,13 +330,14 @@ public class HalamanNota extends javax.swing.JFrame {
     private javax.swing.JButton btnCariNota;
     private javax.swing.JButton btnCetakNota;
     private javax.swing.JButton btnReset;
-    private javax.swing.JPanel jPanel1;
+    private javax.swing.JCheckBox chkSudahCek;
     private javax.swing.JLabel lblFooter;
     private javax.swing.JLabel lblJudul;
     private javax.swing.JLabel lblNomorNota;
     private javax.swing.JPanel panelFooter;
     private javax.swing.JPanel panelHeader;
-    private java.awt.ScrollPane scrollPane1;
+    private javax.swing.JScrollPane scrollNota;
+    private javax.swing.JTextArea txtIsiNota;
     private javax.swing.JTextField txtNomorNota;
     // End of variables declaration//GEN-END:variables
 }
