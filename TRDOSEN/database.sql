@@ -32,7 +32,7 @@ CREATE TABLE hewan (
 
 CREATE TABLE nota (
     id                INT AUTO_INCREMENT PRIMARY KEY,
-    nomor             VARCHAR(20) NOT NULL UNIQUE,          -- PNT-0001, dst
+    nomor             VARCHAR(20) NOT NULL UNIQUE,         
     id_hewan          INT NOT NULL,
     id_pemilik        INT NOT NULL,
     tanggal_masuk     DATETIME NOT NULL,
@@ -54,8 +54,8 @@ CREATE TABLE nota (
 CREATE TABLE layanan_nota (
     id       INT AUTO_INCREMENT PRIMARY KEY,
     id_nota  INT NOT NULL,
-    jenis    ENUM('MEDICATED','WHITENING') NOT NULL,        -- LayananTambahan.getJenis()
-    detail   VARCHAR(20) NOT NULL DEFAULT '',               -- KUTU / JAMUR / KUTU_JAMUR untuk medicated
+    jenis    ENUM('MEDICATED','WHITENING') NOT NULL,       
+    detail   VARCHAR(20) NOT NULL DEFAULT '',             
     CONSTRAINT fk_layanan_nota FOREIGN KEY (id_nota) REFERENCES nota(id) ON DELETE CASCADE
 );
 
